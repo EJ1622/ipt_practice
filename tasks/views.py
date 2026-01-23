@@ -2,45 +2,37 @@ from django.shortcuts import render
 
 # Create your views here.
 
-from rest_framework.decorators import api_view
+from rest_framework.decorators import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Task
-from .serializers import TaskSerializer
+from .models import User, Task
+from .serializers import UserSerializer, TaskSerializer
 
-@api_view(['GET', 'POST'])
-def task_list_create(request):
-    if request.method == 'GET':
+# View for creating and retrieving users
+class UserListCreate(APIView):
+    def get(self, request):
+        users = User.objects.all()
+        serializer = UserSerializer(users, many=True)
+        return Response(serializer.data) # Return list of all users
+    
+    def post(self, request):
+        serializer = UserSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED) # Successfully created
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST) # Validation errors
+    
+# View for creating and retrieving tasks
+class TaskListCreate(APIView):
+    def get(self, request):
         tasks = Task.objects.all()
         serializer = TaskSerializer(tasks, many=True)
-        return Response(serializer.data)
-
-    if request.method == 'POST':
+        return Response(serializer.data) # Return list of all tasks
+    
+    def post(self, request):
         serializer = TaskSerializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-@api_view(['GET', 'PUT', 'DELETE'])
-def task_detail(request, pk):
-    try:
-        task = Task.objects.get(pk=pk)
-    except Task.DoesNotExist:
-        return Response({'detail': 'Not found.'}, status=status.HTTP_404_NOT_FOUND)
-    
-    if request.method == 'GET':
-        serializer = TaskSerializer(task)
-        return Response(serializer.data)
-    
-    if request.method == 'PUT':
-        serializer = TaskSerializer(task, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    if request.method == 'DELETE':
-        task.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+            return Response(serializer.data, status=status.HTTP_201_CREATED) # Successfully created
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST) # Validation errors
     
